@@ -5,4 +5,4 @@ contact_links:
     about: Questions about your Lenz account, credits, billing or API access go to the Lenz team here, not to a public issue.
   - name: Report a security vulnerability
     url: https://github.com/lenzhq/lenz-mcp/blob/main/SECURITY.md
-    about: Report vulnerabilities privately, never in a public issue. SECURITY.md says how.
+    about: Email support@lenz.io. Please do not open a public issue for it.
