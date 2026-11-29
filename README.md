@@ -58,7 +58,7 @@ was given — so it complements retrieval/groundedness checkers rather than repl
 
 **Language.** Lenz answers in the language of the text it is given, so pass the claim in the user's own words and language, not translated. The `language` argument is for a user who explicitly asks for the answer in another language; choose a supported code from the tool's language enum; leave it unset otherwise. Verdicts and written results follow the language, and a quick check's reviewer note follows the text the reviewer saw. When it is unset, the connector sends `language: "auto"` and the API picks the language from the text, falling back to English when automatic selection is declined.
 
-**Prompts.** Clients that surface MCP prompts (Claude shows them under **+**) get two: **Check this text with Lenz** and **Check your last answer with Lenz**. Each takes the text to check and starts a quick check. Lenz cannot see the conversation, so **Check your last answer** needs the answer pasted in.
+**Prompts.** Clients that surface MCP prompts get two: **Check this text with Lenz** and **Check your last answer with Lenz**. Each takes the text to check and starts a quick check. Lenz cannot see the conversation, so **Check your last answer** needs the answer pasted in.
 
 > Verdicts are **directional, not absolute**: confidence is returned as bucketed
 > language with a caveat, not a calibrated probability. A quick verdict is a first read;
@@ -86,17 +86,22 @@ Two ways to connect, depending on your client:
 
 **ChatGPT (web, desktop and mobile):** Lenz is in the ChatGPT plugin directory.
 Open the [Lenz plugin page](https://chatgpt.com/plugins/plugin_asdk_app_6ad9d66b35dc8191b2dfaa59f7b1cfa9)
-and click **Install plugin** (then **Connect** if prompted), or in the app open
-**Plugins** in the sidebar (or **Settings → Plugins**), search for Lenz and
-click **Install plugin**. In a Business, Enterprise or Edu workspace, an admin
+(or in the app, **Settings → Integrations → Plugins**), click **Install plugin**,
+then **Continue to Lenz**, and approve two screens: **Connect and return to
+ChatGPT**, then **Allow access**. In a Business, Enterprise or Edu workspace, an admin
 can enable or pre-install Lenz in **Admin Console → Plugins**. One sign-in
 covers web, desktop and mobile.
 
 **Claude (web, desktop and mobile):** Lenz is an official Claude connector.
 Open the [Lenz connector page](https://claude.ai/directory/connectors/lenz) and
-click **Connect to Claude**, or in the app: **Settings → Extensions → Browse
-extensions**, search for Lenz and click **+**. Either way it is a one-time
-OAuth sign-in with nothing to configure, and one account covers all three.
+click **Connect to Claude** (for a team: **Connect to your team**), or in the app:
+**Settings → Customize**, open Lenz (search at the top if it isn't listed) and
+click **Connect**. In the browser, approve two screens: **Connect and return to
+Claude**, then **Allow access**. One account covers web, desktop and mobile.
+
+If Claude then says "You started connecting to Lenz but didn't finish", your
+browser is likely signed in to another Claude account. Sign it in to the same
+account as the app and connect again.
 
 For any other client that supports OAuth for MCP, add the server with just its URL
 and no headers:
@@ -206,7 +211,7 @@ MCP sign-in can leave out `headers` and sign in instead.
 }
 ```
 
-Claude Desktop and claude.ai connect through **Settings → Extensions** (above), not through a
+Claude Desktop and claude.ai connect through **Settings → Customize** (above), not through a
 config file.
 
 ### MCP Inspector (try the tools by hand)
