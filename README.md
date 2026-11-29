@@ -5,7 +5,7 @@
 <h1 align="center">Lenz Fact-Check</h1>
 
 <p align="center">
-  The Lenz MCP server: check the facts, figures, and citations in your work against primary and authoritative sources, from any MCP client.
+  Connect Lenz to any MCP client: check the facts, figures, and citations in your work against primary and authoritative sources.
 </p>
 
 <p align="center">
@@ -28,9 +28,13 @@
 
 ---
 
-[Lenz](https://lenz.io) checks the facts, figures, and citations in your work so you can sign off or publish with confidence. It verifies factual statements against primary and authoritative sources (reading the claim → research → debate → panel review → conclusion) and checks that the references a draft cites exist and support what's written. This is the official
-**remote MCP server** — a hosted [Model Context Protocol](https://modelcontextprotocol.io)
+[Lenz](https://lenz.io) checks the facts, figures, and citations in your work so you can sign off or publish with confidence. It verifies factual statements against primary and authoritative sources (reading the claim → research → debate → panel review → conclusion) and checks that the references a draft cites exist and support what's written. Lenz runs an official
+**remote MCP server** at `https://lenz.io/mcp`: a hosted [Model Context Protocol](https://modelcontextprotocol.io)
 endpoint that exposes Lenz's claim and citation verification as tools your AI assistant can call.
+
+**What this repo holds:** the setup instructions below, the registry entry (`server.json`) and the
+Claude Code plugin (`plugins/lenz/`). Lenz hosts and runs the server itself; its code is not in this
+repo, and there is nothing to install or run.
 
 It verifies claims **against the open web**, independent of whatever context your model
 was given — so it complements retrieval/groundedness checkers rather than replacing them.
@@ -52,7 +56,7 @@ was given — so it complements retrieval/groundedness checkers rather than repl
 | **`get_citation_check`** | Wait for a running `check_citations` by `citecheck_id` and return the result the same way. An optional `offset` (default 0) re-reads a finished check and returns the next batch of up to 20 draft citations it did not cover, as candidates to send back as `pairs`, with `remaining` and `next_offset`. Read-only; free. |
 | **`check_usage`** | Remaining credits, the per-tool price list (`costs`, plus `cost_options` for prices that depend on a parameter such as `depth`), and the current plan. Never a prerequisite for a check. |
 
-**Language.** Lenz answers in the language of the text it is given, so pass the claim in the user's own words and language, not translated. The `language` argument is for a user who explicitly asks for the answer in another language; choose a supported code from the tool's language enum; leave it unset otherwise. Verdicts and written results follow the language, and a quick check's reviewer note follows the text the reviewer saw. When it is unset, the connector sends `language: "auto"` and the API picks the language from the text, falling back to English when automatic selection is declined; a self-hosted connector therefore needs an API that accepts `auto`.
+**Language.** Lenz answers in the language of the text it is given, so pass the claim in the user's own words and language, not translated. The `language` argument is for a user who explicitly asks for the answer in another language; choose a supported code from the tool's language enum; leave it unset otherwise. Verdicts and written results follow the language, and a quick check's reviewer note follows the text the reviewer saw. When it is unset, the connector sends `language: "auto"` and the API picks the language from the text, falling back to English when automatic selection is declined.
 
 **Prompts.** Clients that surface MCP prompts (Claude shows them under **+**) get two: **Check this text with Lenz** and **Check your last answer with Lenz**. Each takes the text to check and starts a quick check. Lenz cannot see the conversation, so **Check your last answer** needs the answer pasted in.
 
@@ -141,7 +145,52 @@ claude mcp add --scope user --transport http lenz https://lenz.io/mcp \
 `--scope user` makes Lenz available in every project; without it, Claude Code adds the
 server only to the directory you run the command in.
 
-### Claude Desktop / any client that reads `.mcp.json`
+### Cursor
+
+**One click:** use the [**Add Lenz to Cursor**](https://cursor.com/en/install-mcp?name=lenz&config=eyJ1cmwiOiJodHRwczovL2xlbnouaW8vbWNwIn0%3D)
+button above — it adds the server and signs you in via OAuth (no key to paste).
+
+With an API key instead (CI, a shared config): export `LENZ_API_KEY=lenz_…` and add this to
+`~/.cursor/mcp.json`. Cursor reads environment variables only as `${env:NAME}`.
+
+```json
+{
+  "mcpServers": {
+    "lenz": {
+      "url": "https://lenz.io/mcp",
+      "headers": { "Authorization": "Bearer ${env:LENZ_API_KEY}" }
+    }
+  }
+}
+```
+
+### VS Code
+
+**One click:** use the [**Install in VS Code**](https://vscode.dev/redirect/mcp/install?name=lenz&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Flenz.io%2Fmcp%22%7D)
+button above (OAuth, no key), or add it from a terminal; VS Code asks you to sign in on first
+connection:
+
+```bash
+code --add-mcp '{"name":"lenz","type":"http","url":"https://lenz.io/mcp"}'
+```
+
+With an API key instead: run **MCP: Open User Configuration** in VS Code and add
+`"headers": { "Authorization": "Bearer lenz_…" }` to the `lenz` entry.
+
+### Codex
+
+```bash
+codex mcp add lenz --url https://lenz.io/mcp
+```
+
+This registers the server in `~/.codex/config.toml` and opens the Lenz sign-in. If the sign-in
+is interrupted, run `codex mcp login lenz`. With an API key instead, add
+`--bearer-token-env-var LENZ_API_KEY` and export `LENZ_API_KEY=lenz_…` where Codex runs.
+
+### Any other MCP client
+
+Add this to your client's MCP config, with your key in place of `lenz_…`. A client that supports
+MCP sign-in can leave out `headers` and sign in instead.
 
 ```json
 {
@@ -150,30 +199,15 @@ server only to the directory you run the command in.
       "type": "http",
       "url": "https://lenz.io/mcp",
       "headers": {
-        "Authorization": "Bearer ${LENZ_API_KEY}"
+        "Authorization": "Bearer lenz_…"
       }
     }
   }
 }
 ```
 
-### Cursor
-
-**One click:** use the [**Add Lenz to Cursor**](https://cursor.com/en/install-mcp?name=lenz&config=eyJ1cmwiOiJodHRwczovL2xlbnouaW8vbWNwIn0%3D)
-button above — it adds the server and signs you in via OAuth (no key to paste).
-
-Manual: Settings → **MCP** → **Add new MCP server** → type **HTTP**, URL
-`https://lenz.io/mcp`, and add a header `Authorization: Bearer <your-key>`. (Or drop the
-JSON above into `.cursor/mcp.json`.)
-
-### VS Code
-
-**One click:** use the [**Install in VS Code**](https://vscode.dev/redirect/mcp/install?name=lenz&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Flenz.io%2Fmcp%22%7D)
-button above (OAuth, no key). Manual, with a key:
-
-```bash
-code --add-mcp '{"name":"lenz","type":"http","url":"https://lenz.io/mcp","headers":{"Authorization":"Bearer ${LENZ_API_KEY}"}}'
-```
+Claude Desktop and claude.ai connect through **Settings → Extensions** (above), not through a
+config file.
 
 ### MCP Inspector (try the tools by hand)
 
@@ -248,7 +282,7 @@ check ran (with the directional-not-absolute caveat built in). Point your agent 
 ## Support
 
 Questions or issues? [Open an issue](https://github.com/lenzhq/lenz-mcp/issues) or
-[get in touch](https://lenz.io/contact).
+[get in touch](https://lenz.io/contact). To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 
