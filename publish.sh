@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Publish the Lenz MCP server to the official MCP Registry
-# (registry.modelcontextprotocol.io) under the io.lenz/* namespace (DNS-authed).
+# Publish server.json (the hosted Lenz MCP server's entry) to the official MCP
+# Registry (registry.modelcontextprotocol.io) under the io.lenz/* namespace
+# (DNS-authed).
 #
 # (Note: Smithery shut down its proxy, API, accounts, and CLI on 2026-10-31;
 # its public directory at smithery.ai is now static/managed by Arcade.dev and
 # can no longer be updated via CLI or API.)
 #
-# Run this after deploying an MCP server change so the registry re-reads server.json.
+# Run this after changing server.json (bump its version first); the registry
+# keeps each version and serves the newest.
 #
 # Usage:
 #   ./publish.sh
@@ -27,7 +29,7 @@ REGISTRY_DOMAIN="lenz.io"
 # ── args ─────────────────────────────────────────────────────────────
 for arg in "$@"; do
   case "$arg" in
-    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) echo "unknown flag: $arg (see --help)" >&2; exit 2 ;;
   esac
 done
