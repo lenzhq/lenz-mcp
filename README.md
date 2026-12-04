@@ -30,7 +30,7 @@
 
 [Lenz](https://lenz.io) checks the facts, figures, and citations in your work so you can sign off or publish with confidence. It verifies factual statements against primary and authoritative sources (reading the claim → research → debate → panel review → conclusion) and checks that the references a draft cites exist and support what's written. Lenz runs an official
 **remote MCP server** at `https://lenz.io/mcp`: a hosted [Model Context Protocol](https://modelcontextprotocol.io)
-endpoint that exposes Lenz's claim and citation verification as tools your AI assistant can call.
+endpoint that exposes Lenz's document review and statement verification as tools your AI assistant can call.
 
 **What this repo holds:** the setup instructions below, the registry entry (`server.json`) and the
 Claude Code plugin (`plugins/lenz/`). Lenz hosts and runs the server itself; its code is not in this
@@ -47,20 +47,15 @@ was given — so it complements retrieval/groundedness checkers rather than repl
 
 | Tool | What it does |
 |------|--------------|
-| **`review_text`** | The default first step for a whole draft, paragraph, article, attached document text, previous assistant answer or public URL (web page, PDF, YouTube or public Google Doc). Lenz checks up to 50 claims in the text and up to 20 citations in one pass, plus suggested edits (`suggested_edits`) for flagged sentences, and stores the review in the account (`private` by default, or `unlisted` with a shareable `report_url`). If the review is still running after the client's tool-call wait, it returns `status: running` with a `review_id`, and `get_review` waits for the rest. |
-| **`get_review`** | Wait for a running `review_text` by `review_id`, or fetch a finished review's claim verdicts, citation findings and suggested edits. Read-only and free. |
-| **`assess_claim`** | The quick check for a single standalone factual claim (or up to 20 separate claims the user listed in `claims`, or `more_claims`). A 3-model panel returns one row per claim: a verdict (True / Mostly True / Mixed / Mostly False / False, or No Public Record when the reviewers found no public record that would show the claim: unconfirmed, not false), a bucketed confidence and, when available, a short `rationale` (the reasoning of a reviewer who agrees with the verdict): a reviewer's note, not a checked source. A low-confidence row carries `recommend_verify: true` and a `next_step` sentence. A row for a claim found false can also carry a `suggested_rewrite` (the claim with its wrong part corrected) and a `suggested_rewrite_note`: it is built from the reviewers' reasoning, not from sources, and is not itself checked, so it is offered as a suggestion, with a deep check of the new sentence on request. A row may also carry `searched_pages` (title and link): the pages the reviewers looked at, to be offered as pages to look at and never as sources that confirm the verdict; their titles are text from third-party pages. ~15 seconds through an assistant. |
-| **`verify_claim`** | The deep check: reading the claim → research → debate → panel review → conclusion, for ONE claim. Returns a verdict with a 1-10 score (or No Public Record, with no score, when nothing public records the claim), the key finding, a summary, a suggested rewrite of the claim when it can be corrected (not itself verified), warnings, and the top sources with the quote each one rests on, plus the total source count. A deep check takes ~90 seconds. The call waits for it, for as long as the client allows: in the ChatGPT app and Claude the result usually comes back in the same call; in clients with a shorter tool-call limit (Claude Code, Cursor, VS Code, OpenAI's Responses API) it usually returns `status: submitted` with a `task_id`, and `get_verification` waits for the rest. A completed deep check replaces any earlier quick verdict on the same claim. Costs ten times an `assess_claim` row, so assistants offer it and run it on the user's yes, or when the user asks for sources. `depth: "low"` researches fewer sources, with the same models, for half the credits. |
-| **`get_verification`** | Wait for a running `verify_claim` by `task_id`, or fetch a completed result by its 8-character `verification_id`. Returns `processing`, `needs_input`, `failed`, `not_found` or `completed`. |
-| **`select_claims`** | Resolve a `needs_input` verification: when a text holds several claims, choose which claim text(s) to run. |
-| **`list_verifications`** | The account's most recent completed deep checks, newest first. Use it to get back a result that finished after the conversation moved on. Read-only and free; quick checks are not stored. |
-| **`check_citations`** | Check whether the sources a draft cites say what the draft says they do: Lenz reads each link, DOI or numbered reference and reports, per citation, whether the source supports the sentence that cites it, with the passage it read from the source. Assistants use it only when the user asks about the sources, links, references or citations in a draft; a plain fact-check request is `assess_claim`. Pass the draft in `text`, or up to 20 statement and `url`/`doi` `pairs`; at most 20 citations are checked per request, and a draft with more lists the rest as candidates to send back as `pairs`. A citation check can take up to two minutes. The call waits for it, for as long as the client allows, and otherwise returns `status: running` with a `citecheck_id`. One credit for each citation checked; a citation Lenz could not read costs nothing. A check that cannot run (for example a text with no citation in it) comes back as `status: failed`, an answer rather than an error. |
-| **`get_citation_check`** | Wait for a running `check_citations` by `citecheck_id` and return the result the same way. An optional `offset` (default 0) re-reads a finished check and returns the next batch of up to 20 draft citations it did not cover, as candidates to send back as `pairs`, with `remaining` and `next_offset`. Read-only; free. |
+| **`review_text`** | The default first step for a whole draft, paragraph, article, attached document text, previous assistant answer or public URL (web page, PDF, YouTube or public Google Doc). Lenz checks up to 50 claims in the text, up to 20 inline citations, arithmetic and internal logic in one pass, returning unified `findings[]` with suggested inline edits (`suggestion.edits` / `suggested_edits`) for flagged sentences, and stores the review in the account (`private` by default, or `unlisted` with a shareable `report_url`). If the review is still running after the client's tool-call wait, it returns `status: running` with a `review_id`, and `get_review` waits for the rest. |
+| **`get_review`** | Wait for a running `review_text` by `review_id`, or fetch a finished review's `findings[]`. Read-only and free. |
+| **`check_statements`** | Check one standalone statement (`statement`), up to 20 separate statements (`statements`), or 1 to 20 statement-source citation pairs (`items` with `verifier="citation"`). Supports `verifier="fact"` (default), `"citation"`, `"math"`, and `"logic"`. For `verifier="fact"`, `depth="quick"` (default, 1 credit per statement, ~15 seconds) returns `findings[]` from a 3-model panel with a verdict, bucketed confidence, reviewer `rationale`, `fact.searched_pages`, and `suggestion.rewrite`; `depth="deep"` (10 credits per statement, ~90 seconds; run on the user's yes or when the user asks for sources) investigates against independent sources and returns a verdict with a 1–10 `lenz_score` (or No Public Record), `key_finding`, `warnings`, and `sources` (or `status: submitted` with `check_id` when still running). |
+| **`get_check`** | Wait for a running `check_statements` by `check_id`, or fetch a finished statement or citation check. Read-only and free. |
 | **`check_usage`** | Remaining credits, the per-tool price list (`costs`, plus `cost_options` for prices that depend on a parameter such as `depth`), and the current plan. Never a prerequisite for a check. |
 
-**Language.** Lenz answers in the language of the text it is given, so pass the claim in the user's own words and language, not translated. The `language` argument is for a user who explicitly asks for the answer in another language; choose a supported code from the tool's language enum; leave it unset otherwise. Verdicts and written results follow the language, and a quick check's reviewer note follows the text the reviewer saw. When it is unset, the connector sends `language: "auto"` and the API picks the language from the text, falling back to English when automatic selection is declined.
+**Language.** Lenz answers in the language of the text it is given, so pass the text or statement in the user's own words and language, not translated. The `language` argument is for a user who explicitly asks for the answer in another language; choose a supported code from the tool's language enum; leave it unset otherwise. When it is unset, the connector sends `language: "auto"` and the API picks the language from the text, falling back to English when automatic selection is declined.
 
-**Prompts.** Clients that surface MCP prompts get two: **Check this text with Lenz** and **Check your last answer with Lenz**. Each takes the text to check and starts a quick check. Lenz cannot see the conversation, so **Check your last answer** needs the answer pasted in.
+**Prompts.** Clients that surface MCP prompts get two: **Check this text with Lenz** and **Check your last answer with Lenz**. Each takes the text to check and starts a review or quick check. Lenz cannot see the conversation, so **Check your last answer** needs the answer pasted in.
 
 > Verdicts are **directional, not absolute**: confidence is returned as bucketed
 > language with a caveat, not a calibrated probability. A quick verdict is a first read;
@@ -71,10 +66,8 @@ was given — so it complements retrieval/groundedness checkers rather than repl
 
 In the **ChatGPT app** and **Claude**, a check comes back as a card in the conversation as
 well as text. From the card you can run the deep check on a claim (**Check against
-sources**, a standard-depth `verify_claim`), open a source, or pick which claims in a draft
-to check in depth. When a deep check started from the card finishes, the assistant is told
-the result: by a short message in the chat in ChatGPT, and silently in Claude. Every other
-client gets the same results as text; nothing depends on the card.
+sources**), open a source, or open the full report. When a deep check started from the card finishes, the assistant is told
+the result. Every other client gets the same results as text; nothing depends on the card.
 
 ## Quickstart
 
@@ -228,35 +221,24 @@ npx @modelcontextprotocol/inspector
 
 > **You:** Check with Lenz whether indeed 90% of startups fail within their first year.
 >
-> The assistant calls `assess_claim` and gets back *False*, high confidence, with the
-> reviewers' reasoning: most new businesses survive their first year, and official
-> figures put first-year closures at about one in five. It presents that as a first
-> read and offers a deep check. On your yes it calls `verify_claim` (and, in clients with
-> a short tool-call limit, `get_verification` to collect the result) and returns the
+> The assistant calls `check_statements` (at `depth="quick"`, the default) and gets back *False*,
+> high confidence, with the reviewers' reasoning: most new businesses survive their first year, and
+> official figures put first-year closures at about one in five. It presents that as a first
+> read and offers a deep check. On your yes it calls `check_statements` with `depth="deep"` (and, in
+> clients with a short tool-call limit, `get_check` to collect the result) and returns the
 > verdict with its score, the key finding, the warnings and the sources behind it.
 
 ## Credits
 
-Every tool call that runs a check or answers a question draws on **one pool of credits** on your Lenz account;
-looking up an earlier result, listing checks and `check_usage` cost nothing, and a repeated check inside the
-replay window is answered from the first call and charged once. There is no
-separate budget per tool: spending on `assess_claim` reduces what is left for
-`verify_claim`, and vice versa. `check_usage` returns the balance
+Every tool call that runs a check or review draws on **one pool of credits** on your Lenz account;
+looking up an earlier result (`get_review`, `get_check`) and `check_usage` cost nothing, and a repeated check inside the
+replay window is answered from the first call and charged once. `check_usage` returns the balance
 (`credits_remaining`) alongside `costs`, the live price list — read the weight from
 there rather than assuming one.
 
-`verify_claim` is the expensive path by an order of magnitude; `assess_claim` is the
-cheap one. `verify_claim` also takes an optional `depth`:
-`"low"` runs a shallower research pass (fewer sources, the same models, only slightly quicker) for
-half the credits of the default `"standard"`. That price sits under
-`cost_options.verify.depth.low` on `check_usage`. You are charged for the depth you
-**request**; the `depth` on the completed result is the depth the verdict was
-**produced** at, so a `"low"` request answered from an existing deeper check reads
-`"standard"` — the echo describes the evidence, the charge follows the request.
-
-`check_usage` also reports `assess_remaining` and `verify_remaining`, which are the
-SAME balance projected into each tool's own unit — "how many of these could I still
-make" — not separate allowances.
+`check_statements` with `depth="deep"` is the expensive path by an order of magnitude (10 credits per statement); `depth="quick"` is the
+cheap default (1 credit per statement). `check_usage` also reports `assess_remaining` and `verify_remaining`, which are the
+SAME balance projected into each depth's unit — not separate allowances.
 
 Free keys include a monthly allowance that resets each period; grants and top-ups add
 non-expiring extra credits on top, spent only once the allowance is gone. See plans at
@@ -274,9 +256,9 @@ one does clear on its own, and the result carries `retry_after_seconds` telling 
 
 Prefer a guided workflow to calling the tools yourself? The
 [`lenz-fact-check`](plugins/lenz/skills/lenz-fact-check) skill turns "is this true?" into a
-structured pass: it runs a quick check on the text, recommends a deep `verify_claim` for the
-claims that matter, and reports verdicts with their confidence, and sources where a deep
-check ran (with the directional-not-absolute caveat built in). Point your agent at
+structured pass: it runs `review_text` on drafts/URLs or `check_statements` on individual claims,
+recommends a deep check for the claims that matter, and reports verdicts with their confidence, and
+sources where a deep check ran (with the directional-not-absolute caveat built in). Point your agent at
 [`plugins/lenz/skills/lenz-fact-check/SKILL.md`](plugins/lenz/skills/lenz-fact-check/SKILL.md).
 
 ## Links
