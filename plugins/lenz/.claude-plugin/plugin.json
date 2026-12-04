@@ -1,17 +1,17 @@
 {
-  "name": "lenz",
-  "displayName": "Lenz Fact-Check",
-  "version": "1.2.0",
+  "name": "lenz-accuracy",
+  "displayName": "Lenz Accuracy Verification",
+  "version": "2.0.0",
   "description": "Check the factual claims and citations in a draft, document, URL or answer against independent sources: a full review, a quick verdict per claim, or a deep check with sources.",
   "author": {
-    "name": "Lenz",
+    "name": "Lenz IO",
     "url": "https://lenz.io"
   },
   "homepage": "https://lenz.io/integrations/mcp-server",
   "repository": "https://github.com/lenzhq/lenz-mcp",
   "license": "Apache-2.0",
   "keywords": [
-    "fact-check",
+    "accuracy",
     "verification",
     "sources",
     "citations",

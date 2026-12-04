@@ -1,13 +1,13 @@
 {
   "name": "lenz",
-  "description": "Lenz Fact-Check for Claude Code: check the claims in a draft or an answer against independent sources.",
+  "description": "Lenz for Claude Code: check the facts, figures and citations in a draft or an answer against independent sources.",
   "owner": {
-    "name": "Lenz",
+    "name": "Lenz IO",
     "url": "https://lenz.io"
   },
   "plugins": [
     {
-      "name": "lenz",
+      "name": "lenz-accuracy",
       "source": "./plugins/lenz"
     }
   ]
