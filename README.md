@@ -2,7 +2,7 @@
   <img src="assets/logo.png" alt="Lenz" width="96" height="96">
 </p>
 
-<h1 align="center">Lenz</h1>
+<h1 align="center">Lenz Fact-Check</h1>
 
 <p align="center">
   Connect Lenz to any MCP client: check the facts, figures, and citations in your work against primary and authoritative sources.
@@ -139,7 +139,7 @@ sign in with `/mcp` on first use):
 
 ```bash
 claude plugin marketplace add lenzhq/lenz-mcp
-claude plugin install lenz-accuracy@lenz
+claude plugin install lenz@lenz
 ```
 
 Or the connector alone, with an API key:

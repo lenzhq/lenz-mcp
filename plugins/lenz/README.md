@@ -6,7 +6,7 @@ This plugin adds the Lenz server (`https://lenz.io/mcp`) and the `lenz-fact-chec
 
 ```bash
 claude plugin marketplace add lenzhq/lenz-mcp
-claude plugin install lenz-accuracy@lenz
+claude plugin install lenz@lenz
 ```
 
 The first time Lenz is used, Claude Code asks you to sign in to your Lenz account (or run `/mcp`). No API key is needed. Free accounts include monthly credits.
