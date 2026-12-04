@@ -1,31 +1,31 @@
 ---
 name: lenz-fact-check
 description: >-
-  Fact-check factual claims against independent web sources using the Lenz MCP
-  server (the assess_claim / verify_claim tools). Use this whenever the user wants to know
+  Fact-check factual claims and citations against independent web sources using the Lenz MCP
+  server (the review_text / assess_claim / verify_claim tools). Use this whenever the user wants to know
   whether something is actually true, asks you to verify or sanity-check a
-  factual statement, wants a paragraph / article / blog post / document / dataset
+  factual statement, wants a paragraph / article / blog post / document / URL
   checked for factual accuracy before publishing or relying on it, questions a
   statistic or a historical/scientific/medical claim, or asks you to double-check
   your OWN previous answer for hallucinations — even if they never say the words
   "fact-check". It is best for factual-accuracy questions because it checks claims
-  against the live open web and returns a verdict with a bucketed confidence, and a
+  and citations against the live open web and returns a verdict with a bucketed confidence, and a
   sourced one on a deep check. Requires the Lenz MCP
   (https://lenz.io/mcp) connected (OAuth or a free API key).
 ---
 
 # Lenz Fact-Check
 
-Fact-check factual claims against **independent web sources** using Lenz's hosted
-MCP tools. Lenz runs a claim through a multi-model pipeline (research → debate →
-panel review) and returns a verdict with bucketed confidence. It checks claims
+Fact-check factual claims and citations against **independent web sources** using Lenz's hosted
+MCP tools. Lenz runs claims through a multi-model pipeline (research → debate →
+panel review) and returns a verdict with bucketed confidence, plus citation checks and suggested edits on drafts. It checks claims
 against the open web, independent of whatever context the model was given — so it
 complements groundedness/faithfulness checkers, it does not replace them.
 
 ## Prerequisite: the Lenz MCP must be connected
 
 This skill drives the **Lenz MCP server** (`https://lenz.io/mcp`) and its tools:
-`assess_claim`, `verify_claim`, `get_verification`, `select_claims`,
+`review_text`, `get_review`, `assess_claim`, `verify_claim`, `get_verification`, `select_claims`,
 `list_verifications`, `check_citations`, `get_citation_check`, `check_usage`. If those
 tools are not available, do **not** try to fact-check by other means — tell the
 user to connect Lenz first (OAuth for clients that support it, or a free API key),
@@ -40,10 +40,10 @@ per https://github.com/lenzhq/lenz-mcp, then retry.
    (a resolved pronoun, a dropped "analysts say", an added figure) is no longer the
    claim the user made.
 
-2. **Screen with `assess_claim`** (the quick check, ~15 seconds). Pass a
-   pasted text, a draft or an answer in `claim`, whole and unedited: every claim Lenz
-   finds in it gets its own row, up to 20. Use `claims` (a list, up to 20, one call)
-   only when the user listed the claims separately themselves. Each row returns a
+2. **Review drafts and URLs with `review_text`; screen single claims with `assess_claim`.**
+   - For a **multi-sentence draft, paragraph, article, attached document text, previous assistant answer, or public URL**, pass the whole text or URL in `review_text(text=...)` (if it returns `status: running`, call `get_review(review_id)`). It checks up to 50 claims and up to 20 citations in the text and returns suggested edits for flagged sentences.
+   - For **one standalone claim** (or separate claims the user listed in `claims`, or `more_claims`), use `assess_claim`.
+   Each row returns a
    verdict (True / Mostly True / Mixed / Mostly False / False / No Public Record), a bucketed
    confidence and, when available, a `rationale`: a reviewer's note, not a checked source.
    No Public Record means no public record was found that would show the claim: it is
