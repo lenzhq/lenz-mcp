@@ -1,6 +1,6 @@
 # Lenz for Claude Code
 
-Lenz checks the factual claims in a draft or an answer against independent sources: a quick verdict with a confidence for each claim, or a deep check that shows the key finding and its sources.
+Lenz checks the factual claims and citations in a draft or an answer against independent sources (Framing → Research → Panel Review → Conclusion): returning a verdict, confidence, reasoning, and sources for each claim.
 
 This plugin adds the Lenz server (`https://lenz.io/mcp`) and the `lenz-fact-check` skill. Install it:
 
