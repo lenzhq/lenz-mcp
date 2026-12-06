@@ -1,8 +1,8 @@
 {
   "name": "lenz",
   "displayName": "Lenz Fact-Check",
-  "version": "1.2.0",
-  "description": "Check the factual claims and citations in a draft, document, URL or answer against independent sources: a full review, a quick verdict per claim, or a deep check with sources.",
+  "version": "1.3.0",
+  "description": "Check the facts, figures, and citations in a draft, document, URL, or answer against primary and authoritative sources, with evidence, reasoning, and suggested edits.",
   "author": {
     "name": "Lenz",
     "url": "https://lenz.io"

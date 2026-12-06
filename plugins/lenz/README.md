@@ -9,7 +9,7 @@ claude plugin marketplace add lenzhq/lenz-mcp
 claude plugin install lenz@lenz
 ```
 
-The first time Lenz is used, Claude Code asks you to sign in to your Lenz account (or run `/mcp`). No API key is needed. Free accounts include monthly credits.
+The first time Lenz is used, Claude Code asks you to sign in to your Lenz account (or run `/mcp`). No API key is needed. Free accounts include monthly checks.
 
 Then ask in plain language, for example: "Check the claims in this draft with Lenz."
 

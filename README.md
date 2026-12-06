@@ -47,11 +47,11 @@ was given — so it complements retrieval/groundedness checkers rather than repl
 
 | Tool | What it does |
 |------|--------------|
-| **`review_text`** | The default first step for a whole draft, paragraph, article, attached document text, previous assistant answer or public URL (web page, PDF, YouTube or public Google Doc). Lenz checks up to 50 claims in the text, up to 20 inline citations, arithmetic and internal logic in one pass, returning unified `findings[]` with suggested inline edits (`suggestion.edits` / `suggested_edits`) for flagged sentences, and stores the review in the account (`private` by default, or `unlisted` with a shareable `report_url`). If the review is still running after the client's tool-call wait, it returns `status: running` with a `review_id`, and `get_review` waits for the rest. |
-| **`get_review`** | Wait for a running `review_text` by `review_id`, or fetch a finished review's `findings[]`. Read-only and free. |
-| **`check_statements`** | Check one standalone statement (`statement`), up to 20 separate statements (`statements`), or 1 to 20 statement-source citation pairs (`items` with `verifier="citation"`). Supports `verifier="fact"` (default), `"citation"`, `"math"`, and `"logic"`. For `verifier="fact"` (1 credit per statement), Lenz checks each statement with a multi-model panel and automatically researches independent sources when needed, returning `findings[]` with `verdict`, bucketed `confidence`, reviewer `rationale`, `fact.sources`, `fact.url`, and `suggestion.rewrite` (or `status: submitted` with `check_id` when source research is still running). |
-| **`get_check`** | Wait for a running `check_statements` by `check_id`, or fetch a finished statement or citation check. Read-only and free. |
-| **`check_usage`** | Remaining credits, the per-tool price list (`costs`), and the current plan. Never a prerequisite for a check. |
+| **`review_text`** | The default first step for a whole draft, paragraph, article, attached document text, previous assistant answer or public URL (web page, PDF, YouTube video, public Google Doc, direct `.png`/`.jpg`/`.webp` image link, or direct `.mp3`/`.m4a`/`.wav`/`.ogg`/`.webm` audio link; text up to 150,000 characters, URL pages read up to 50,000). Lenz runs up to 50 checks across factual statements and inline citations in one pass (`max_checks=50`, `suggest_edits=true`), checks arithmetic and internal logic, returns unified `findings[]` with suggested inline edits (`suggestion.edits` / `suggested_edits`) for flagged passages, and stores the review in the account (`private` by default, or `unlisted` with a shareable `report_url`). If the review is still running after the client's tool-call wait, it returns `status: running` with a `review_id`, and `get_review` waits for the rest. |
+| **`get_review`** | Wait for a running `review_text` by `review_id`, or fetch a finished review's `findings[]`. Read-only; uses 0 checks. |
+| **`check_statements`** | Check one standalone statement (`statement`), up to 20 separate statements (`statements`), or 1 to 20 statement-source citation pairs (`items` with `verifier="citation"`). Supports `verifier="fact"` (default), `"citation"`, `"math"`, and `"logic"`. For `verifier="fact"` (1 check per statement), Lenz checks each statement with a multi-model panel and automatically researches independent sources when needed, returning `findings[]` with `verdict`, bucketed `confidence`, reviewer `rationale`, `fact.sources`, `fact.url`, and `suggestion.rewrite` (or `status: submitted` with `check_id` when source research is still running). |
+| **`get_check`** | Wait for a running `check_statements` by `check_id`, or fetch a finished statement or citation check. Read-only; uses 0 checks. |
+| **`check_usage`** | Remaining checks (`credits_remaining`), the per-capability price list (`costs`), renewal date (`resets_at`), and current plan. Never a prerequisite for a check. |
 
 **Language.** Lenz answers in the language of the text it is given, so pass the text or statement in the user's own words and language, not translated. The `language` argument is for a user who explicitly asks for the answer in another language; choose a supported code from the tool's language enum; leave it unset otherwise. When it is unset, the connector sends `language: "auto"` and the API picks the language from the text, falling back to English when automatic selection is declined.
 
@@ -63,7 +63,7 @@ was given — so it complements retrieval/groundedness checkers rather than repl
 ## The result card
 
 In the **ChatGPT app** and **Claude**, a check comes back as a card in the conversation as
-well as text. From the card you can expand details (`Details`), view consulted sources (`Sources (N)`), or open the full report (`Open full report →`). Every other client gets the same results as text; nothing depends on the card.
+well as text. From the card you can expand details (`Details`), view consulted sources (`Top sources (N)`), or open the full report (`Open full report →`). Every other client gets the same results as text; nothing depends on the card.
 
 ## Quickstart
 
@@ -110,7 +110,7 @@ and no headers:
 
 The first time you use it, your client walks you through a one-time sign-in: you
 authenticate on Lenz's own screen and authorize the connection — no key is stored in your
-config. Your assistant then checks claims and citations on your behalf against your Lenz account's credits.
+config. Your assistant then checks statements and citations on your behalf against your Lenz account's checks.
 You can revoke the connection at any time; see the [privacy policy](https://lenz.io/privacy).
 
 ### Connect with an API key
@@ -222,24 +222,22 @@ npx @modelcontextprotocol/inspector
 > (`fact.url`): most new businesses survive their first year, and official figures put
 > first-year closures at about one in five.
 
-## Credits
+## Checks
 
-Every tool call that runs a check or review draws on **one pool of credits** on your Lenz account;
-looking up an earlier result (`get_review`, `get_check`) and `check_usage` cost nothing, and a repeated check inside the
-replay window is answered from the first call and charged once. `check_usage` returns the balance
-(`credits_remaining`) alongside `costs`, the live price list — read the weight from
-there rather than assuming one.
+Every tool call that runs a check or review draws on **one pool of checks** on your Lenz account:
 
-`check_statements` and `review_text` charge 1 credit per statement or citation checked. `check_usage` also reports `assess_remaining` and `verify_remaining`, which are views of the
-SAME balance — not separate allowances.
+- **Fact check (`verifier="fact"` and fact rows in `review_text`):** **1 check** per statement checked (deeper source research inside a review or check costs no extra checks).
+- **Citation check (`verifier="citation"` and inline citations in `review_text`):** **1 check** per citation checked (unreadable/unchecked sources and cached judgments cost **0 checks**).
+- **Math and logic checks (`verifier="math"`, `verifier="logic"`, and internal checks in `review_text`):** **0 checks** when clean (clean checks pass silently); **1 check** only when an issue (`is_issue: true`) is surfaced.
+- **Read-only calls & cache hits:** `get_review`, `get_check`, `check_usage`, and cached verdicts cost **0 checks** (and a repeated check inside the replay window is answered from the first call and charged once).
 
-Free keys include a monthly allowance that resets each period; grants and top-ups add
-non-expiring extra credits on top, spent only once the allowance is gone. See plans at
-[lenz.io/plans](https://lenz.io/plans).
+For backwards compatibility on the wire, JSON fields retain `credits` names: `check_usage` returns the check balance in `credits_remaining` alongside `costs` (the live per-capability price list — read weights from there rather than assuming them) and `resets_at`, and completed reviews and checks report `credits_charged`.
+
+Free accounts include a monthly check allowance that renews each period, plus a one-time signup grant; top-ups add non-expiring checks on top, spent only after the monthly allowance is used. See plans at [lenz.io/plans](https://lenz.io/plans).
 
 **When you run out**, tools return `status: "quota_exhausted"` with a `message` and,
 except in ChatGPT, a `manage_url` pointing at the plans page. It is not retryable — the balance is spent
-until you top up or the monthly allowance resets. An agent should say so plainly rather
+until you add checks or the monthly allowance renews. An agent should say so plainly rather
 than retrying or quietly skipping the check.
 
 `status: "rate_limited"` is a different thing: a rate limit, not a spent balance. That
@@ -268,7 +266,7 @@ Questions or issues? [Open an issue](https://github.com/lenzhq/lenz-mcp/issues) 
 ## License
 
 [Apache-2.0](LICENSE) © Lenz IO. The Lenz name and logos (`assets/`) are
-trademarks of lenzhq and are not granted by the license — see [NOTICE](NOTICE).
+trademarks of Lenz IO and are not granted by the license — see [NOTICE](NOTICE).
 
 ## Maintainer
 
