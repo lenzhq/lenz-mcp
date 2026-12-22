@@ -56,7 +56,7 @@ per https://github.com/lenzhq/lenz-mcp, then retry.
   paraphrased into English. Leave `language` unset; set it only when the user explicitly asks
   for the answer in another language (`en`, `de`, `es`, and the other supported codes), never to
   match the conversation or the locale.
-- **Check allowance.** One pool of checks funds every tool (1 check per factual statement, with 0 extra checks on source escalations; 1 check per checked citation; 0 checks for clean `math` and `logic` checks, or 1 check toward the review budget when an issue is surfaced; 0 checks on cache hits).
+- **Check allowance.** One pool of checks funds every tool (1 check per factual statement, with 0 extra checks on source escalations; 1 check per checked citation; 1 check per statement for `math` or `logic` in `check_statements`, whether or not an issue is found; inside `review_text`, 0 checks for clean math and logic checks and 1 check for each issue found; 0 checks on cache hits).
   Start with `review_text` on drafts/URLs or `check_statements` on individual statements. `check_usage` returns `plan`, `credits_remaining` (the remaining balance in checks), `costs`, and `resets_at`; it is never a prerequisite for a check.
 - **When a call comes back `quota_exhausted`, stop and say so.** The check balance is
   spent — retrying, rephrasing the statement, or falling back to another Lenz tool
@@ -77,7 +77,7 @@ per https://github.com/lenzhq/lenz-mcp, then retry.
 > first year."
 >
 > → `check_statements(statement="90% of startups fail within their first year.")`
-> → `verdict: "False"` (displayed as **Inaccurate**, high confidence), with the reviewers' reasoning, `fact.sources`, and `fact.url`.
+> → `verdict: "Inaccurate"` (high confidence), with the reviewers' reasoning, `fact.sources`, and `fact.url`.
 >
 > **You:** That comes back **Inaccurate** (high confidence): most new businesses survive their
 > first year, and official figures (such as BLS Business Employment Dynamics) put first-year

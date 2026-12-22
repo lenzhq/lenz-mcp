@@ -217,7 +217,7 @@ npx @modelcontextprotocol/inspector
 
 > **You:** Check with Lenz whether indeed 90% of startups fail within their first year.
 >
-> The assistant calls `check_statements` and gets back *False*, high confidence, with the
+> The assistant calls `check_statements` and gets back *Inaccurate*, high confidence, with the
 > reviewers' reasoning, the sources consulted (`fact.sources`), and a link to the full report
 > (`fact.url`): most new businesses survive their first year, and official figures put
 > first-year closures at about one in five.
@@ -228,7 +228,8 @@ Every tool call that runs a check or review draws on **one pool of checks** on y
 
 - **Fact check (`verifier="fact"` and fact rows in `review_text`):** **1 check** per statement checked (deeper source research inside a review or check costs no extra checks).
 - **Citation check (`verifier="citation"` and inline citations in `review_text`):** **1 check** per citation checked (unreadable/unchecked sources and cached judgments cost **0 checks**).
-- **Math and logic checks (`verifier="math"`, `verifier="logic"`, and internal checks in `review_text`):** **0 checks** when clean (clean checks pass silently); **1 check** only when an issue (`is_issue: true`) is surfaced.
+- **Math and logic checks in `check_statements` (`verifier="math"`, `verifier="logic"`):** **1 check** per statement, whether or not an issue is found.
+- **Math and logic checks inside `review_text`:** **0 checks** when clean (clean checks pass silently); **1 check** for each issue found (`is_issue: true`).
 - **Read-only calls & cache hits:** `get_review`, `get_check`, `check_usage`, and cached verdicts cost **0 checks** (and a repeated check inside the replay window is answered from the first call and charged once).
 
 For backwards compatibility on the wire, JSON fields retain `credits` names: `check_usage` returns the check balance in `credits_remaining` alongside `costs` (the live per-capability price list — read weights from there rather than assuming them) and `resets_at`, and completed reviews and checks report `credits_charged`.
