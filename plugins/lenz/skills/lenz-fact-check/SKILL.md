@@ -2,11 +2,12 @@
 name: lenz-fact-check
 description: >-
   Fact-check factual statements, citations, figures, and logic against independent web sources using the Lenz MCP
-  server (the review_text / get_review / check_statements / get_check / check_usage tools). Use this whenever
+  server (the review_text / continue_review / get_review / check_statements / get_check / check_usage tools). Use this whenever
   the user wants to know whether something is actually true, asks you to verify or sanity-check a
   factual statement, wants a paragraph / article / blog post / document / URL
   checked for factual accuracy before publishing or relying on it, questions a
-  statistic or a historical/scientific/medical claim, or asks you to double-check
+  statistic or a historical/scientific/medical claim, wants the unchecked items from an
+  earlier Lenz review checked, or asks you to double-check
   your OWN previous answer for hallucinations — even if they never say the words
   "fact-check". Requires the Lenz MCP (https://lenz.io/mcp) connected (OAuth or a free API key).
 ---
@@ -22,7 +23,7 @@ complements groundedness/faithfulness checkers, it does not replace them.
 ## Prerequisite: the Lenz MCP must be connected
 
 This skill drives the **Lenz MCP server** (`https://lenz.io/mcp`) and its tools:
-`review_text`, `get_review`, `check_statements`, `get_check`, `check_usage`. If those
+`review_text`, `continue_review`, `get_review`, `check_statements`, `get_check`, `check_usage`. If those
 tools are not available, do **not** try to fact-check by other means — tell the
 user to connect Lenz first (OAuth for clients that support it, or a free API key),
 per https://github.com/lenzhq/lenz-mcp, then retry.
@@ -31,20 +32,25 @@ per https://github.com/lenzhq/lenz-mcp, then retry.
 
 1. **Decide whether there is anything to check.** Lenz checks facts, citations, arithmetic, and internal logic, not judgments:
    skip opinions, predictions, recommendations, and subjective statements. If the input
-   holds no checkable statement, say so plainly and stop. Do NOT split, reword, or
+   holds no checkable statement, say so plainly and stop. The exception is a request to continue
+   an earlier Lenz review or check its status ("Finish the unchecked items in review abc123"):
+   the statements are already in that review, so don't stop here. Call `continue_review` to check
+   what is left, or `get_review` to see where it stands. Do NOT split, reword, or
    tidy a draft yourself: Lenz reads it and extracts the statements, and a rewritten statement
    (a resolved pronoun, a dropped "analysts say", an added figure) is no longer the
    statement the user made.
 
-2. **Review drafts and URLs with `review_text`; check single statements or lists with `check_statements`.**
-   - For a **multi-sentence draft, paragraph, article, attached document text (up to 150,000 characters), previous assistant answer, or public URL** (web page up to 50,000 characters, PDF, YouTube, public Google Doc, direct `.png`/`.jpg`/`.webp` image, or `.mp3`/`.m4a`/`.wav`/`.ogg`/`.webm` audio), pass the whole text or URL in `review_text(text=...)` (if it returns `status: running`, call `get_review(review_id)`). It runs up to 50 checks across factual statements and inline citations in the text, plus arithmetic and internal logic checks, returning unified `findings[]` with suggested edits for flagged sentences.
-   - For **one standalone statement** (`statement=...`), **separate statements the user listed** (`statements=[...]`, with optional `review_id` when checking overflow items from an earlier `review_text` call), or **statement-source citation pairs** (`items=[...]` with `verifier="citation"`), use `check_statements` (`verifier` can be `"fact"`, `"citation"`, `"math"`, or `"logic"`).
+2. **Review drafts and URLs with `review_text`; finish an earlier review with `continue_review`; check single statements or lists with `check_statements`.**
+   - For a **multi-sentence draft, paragraph, article, attached document text (up to 150,000 characters), previous assistant answer, or public URL** (web page up to 50,000 characters, PDF, YouTube, public Google Doc, direct `.png`/`.jpg`/`.webp` image, or `.mp3`/`.m4a`/`.wav`/`.ogg`/`.webm` audio), pass the whole text or URL in `review_text(text=...)` (if it returns `status: running`, call `get_review(review_id)`). It runs up to 50 checks across factual statements and inline citations in the text, plus checks on arithmetic and tables, internal logic, and cross-references, returning unified `findings[]` with suggested edits for flagged sentences. Use `review_text` for short arithmetic or internal logic checks too. Charts and figures are checked only when Lenz receives the original PDF or Word file: if `review_text` has a `file` input in your client (it does in ChatGPT), pass the attachment there and leave `text` empty. Extracted text and URLs, including PDF and image links, get no chart or figure checks. If you send a PDF or Word document as extracted text or a link, tell the user that Lenz reviewed only the text and did not check the charts or figures.
+   - For **items an earlier review left unchecked or failed**, call `continue_review(review_id=...)` instead of resubmitting the document. It checks the remaining `unchecked[]` items, resumes any `pending_verifiers`, and retries failed items that were not charged. Pass `item_ids` to pick specific items, or `verifiers` (`fact`, `citation`, `math`, `visual`, `logic`, `reference`) to pick kinds of check, never both; `max_checks` (1 or more) caps the run. If it returns `status: running`, call `get_review(review_id, run_id)` until that run finishes. Don't call `continue_review` again to poll: once a run has finished, another call starts the next batch.
+   - For **one standalone statement** (`statement=...`), **separate statements the user listed** (`statements=[...]`), or **statement-source citation pairs** (`items=[...]` with `verifier="citation"`), use `check_statements` (`verifier` can be `"fact"` or `"citation"` only).
    With `verifier="fact"` (the default), Lenz checks each statement with a multi-model panel and automatically researches independent sources when needed, returning `findings[]` with a JSON `verdict` (`Accurate / Mostly accurate / Mixed / Mostly inaccurate / Inaccurate / No Public Record` for accuracy checks, or `Supported / Partly supported / Contradicted / Unsupported / Not checked` for citations, displayed on the card with specific stamps such as `Quote not found`, `Not in source`, `Details differ`, `Page not found`, or `DOI not found`), a bucketed `confidence` (`high / medium / low`), reviewer `rationale`, `fact.sources` (shown as `Top sources (N)` on the card), and `fact.url` linking to the full report when available. `No Public Record` means no public record was found that confirms or refutes the statement: never call it false or an error. When `check_statements` returns `status: submitted` with a `check_id` (while source research is still running), tell the user it is running and call `get_check(check_id)` until it is `completed`.
 
 3. **Present the results.** Per finding: state the statement, the verdict or citation finding, and the
    confidence in plain language. **Lead with the items that have an issue (`is_issue: true`)**:
    that is what the user needs. Show `rationale` as the reviewers' reasoning, list `fact.sources`
    (and `fact.url` when present), and offer `suggestion.rewrite` as a suggested edit for the user to review.
+   If a review still has `unchecked[]` items, say how many: they were not checked, so never present them as clean.
 
 ## Guardrails
 
@@ -56,8 +62,8 @@ per https://github.com/lenzhq/lenz-mcp, then retry.
   paraphrased into English. Leave `language` unset; set it only when the user explicitly asks
   for the answer in another language (`en`, `de`, `es`, and the other supported codes), never to
   match the conversation or the locale.
-- **Check allowance.** One pool of checks funds every tool (1 check per factual statement, with 0 extra checks on source escalations; 1 check per checked citation; 1 check per statement for `math` or `logic` in `check_statements`, whether or not an issue is found; inside `review_text`, 0 checks for clean math and logic checks and 1 check for each issue found; 0 checks on cache hits).
-  Start with `review_text` on drafts/URLs or `check_statements` on individual statements. `check_usage` returns `plan`, `credits_remaining` (the remaining balance in checks), `costs`, and `resets_at`; it is never a prerequisite for a check.
+- **Check allowance.** One pool of checks funds every tool: 1 check per factual statement, with no extra checks for deeper source research; 1 check per citation checked, and 0 when the source could not be read. Inside `review_text` and `continue_review`, `math`, `visual`, `logic`, and `reference` checks cost 0 when clean and 1 for each issue found; a clean `review_text` review where these ran and nothing else was charged costs 1 check in total. Cache hits, `get_review`, `get_check`, and `check_usage` cost 0.
+  Start with `review_text` on drafts/URLs or `check_statements` on individual statements, and use `continue_review` to finish an earlier review. `check_usage` returns `plan`, `credits_remaining` (the remaining balance in checks), `costs`, and `resets_at`; it is never a prerequisite for a check.
 - **When a call comes back `quota_exhausted`, stop and say so.** The check balance is
   spent — retrying, rephrasing the statement, or falling back to another Lenz tool
   will not work, and silently dropping the check leaves the user believing the
