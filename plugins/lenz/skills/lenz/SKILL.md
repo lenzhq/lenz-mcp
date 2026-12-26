@@ -1,5 +1,5 @@
 ---
-name: lenz-fact-check
+name: lenz
 description: >-
   Fact-check factual statements, citations, figures, and logic against independent web sources using the Lenz MCP
   server (the review_text / continue_review / get_review / check_statements / get_check / check_usage tools). Use this whenever

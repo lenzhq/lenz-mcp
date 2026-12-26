@@ -124,7 +124,7 @@ You can revoke the connection at any time; see the [privacy policy](https://lenz
 
 ### Claude Code
 
-As a plugin (the connector plus the [`lenz-fact-check`](plugins/lenz/skills/lenz-fact-check) skill;
+As a plugin (the connector plus the [`lenz`](plugins/lenz/skills/lenz) skill;
 sign in with `/mcp` on first use):
 
 ```bash
@@ -247,10 +247,10 @@ one does clear on its own, and the result carries `retry_after_seconds` telling 
 ## Skills
 
 Prefer a guided workflow to calling the tools yourself? The
-[`lenz-fact-check`](plugins/lenz/skills/lenz-fact-check) skill turns "is this true?" into a
+[`lenz`](plugins/lenz/skills/lenz) skill turns "is this true?" into a
 structured pass: it runs `review_text` on drafts/URLs or `check_statements` on individual claims,
 picks up unchecked or failed items with `continue_review`, and reports verdicts with their confidence, reasoning, and sources (with the directional-not-absolute caveat built in). Point your agent at
-[`plugins/lenz/skills/lenz-fact-check/SKILL.md`](plugins/lenz/skills/lenz-fact-check/SKILL.md).
+[`plugins/lenz/skills/lenz/SKILL.md`](plugins/lenz/skills/lenz/SKILL.md).
 
 ## Links
 
