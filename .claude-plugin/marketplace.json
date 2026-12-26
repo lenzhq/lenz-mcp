@@ -1,6 +1,6 @@
 {
   "name": "lenz",
-  "description": "Lenz Fact-Check for Claude Code: check the facts, figures, and citations in a draft, document, URL, or answer against primary and authoritative sources.",
+  "description": "Lenz for Claude Code: check the facts, figures, and citations in a draft, document, URL, or answer against primary and authoritative sources.",
   "owner": {
     "name": "Lenz",
     "url": "https://lenz.io"
