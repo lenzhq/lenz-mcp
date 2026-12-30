@@ -64,7 +64,7 @@ was given — so it complements retrieval/groundedness checkers rather than repl
 ## The result card
 
 In the **ChatGPT app** and **Claude**, a check comes back as a card in the conversation as
-well as text. From the card you can expand details (`Details`), view consulted sources (`Top sources (N)`), or open the full report (`Open full report →`). Every other client gets the same results as text; nothing depends on the card.
+well as text. From the card you can expand details (`Details`), view consulted sources (`Top X of Y sources`), or open the full report (`Open full report →`). Every other client gets the same results as text; nothing depends on the card.
 
 ## Quickstart
 
@@ -218,7 +218,7 @@ npx @modelcontextprotocol/inspector
 
 > **You:** Check with Lenz whether indeed 90% of startups fail within their first year.
 >
-> The assistant calls `check_statements` and gets back *Inaccurate*, high confidence, with the
+> The assistant calls `check_statements` and gets back *Contradicted*, high confidence, with the
 > reviewers' reasoning, the sources consulted (`fact.sources`), and a link to the full report
 > (`fact.url`): most new businesses survive their first year, and official figures put
 > first-year closures at about one in five.
